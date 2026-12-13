@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fused-rl-vocab"
+version = "0.1.0"
+description = "Memory-bounded log probabilities and full-vocabulary entropy for RL policy updates"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Bowen Zhao"}]
+dependencies = ["torch>=2.4"]
+
+[project.optional-dependencies]
+cuda = ["triton>=3.0; platform_system == 'Linux'"]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.urls]
+Repository = "https://github.com/VidalHugo/fused-rl-vocab"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 104
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,32 @@
+diff --git a/verl/workers/actor/dp_actor.py b/verl/workers/actor/dp_actor.py
+--- a/verl/workers/actor/dp_actor.py
++++ b/verl/workers/actor/dp_actor.py
+@@ -239,4 +239,28 @@ class DataParallelPPOActor(BasePPOActor):
+             else:  # not using rmpad and no ulysses sp
++                if self.config.get("use_response_fused_head", False):
++                    from fused_rl_vocab import compute_fused_logprob_entropy, extract_lm_backbone_hidden
++
++                    policy = self.actor_module
++                    if (
++                        multi_modal_inputs or self.use_ulysses_sp or self.use_fused_kernels
++                        or isinstance(policy, (FSDP, FSDPModule))
++                        or not hasattr(policy, "model") or not hasattr(policy, "lm_head")
++                    ):
++                        raise ValueError("Response fusion requires an unsharded text policy")
++                    features, weight, bias = extract_lm_backbone_hidden(
++                        policy, input_ids, attention_mask, position_ids=position_ids
++                    )
++                    valid = micro_batch.get("response_mask", attention_mask[:, -response_length:])
++                    log_probs, entropy = compute_fused_logprob_entropy(
++                        features[:, -response_length:].to(weight.dtype),
++                        weight,
++                        micro_batch["responses"],
++                        valid,
++                        lm_head_bias=bias,
++                        temperature=temperature,
++                        compute_entropy=calculate_entropy,
++                    )
++                    return entropy, log_probs
+                 extra_args = {}
+                 if self.use_fused_kernels:
+                     extra_args["temperature"] = temperature
