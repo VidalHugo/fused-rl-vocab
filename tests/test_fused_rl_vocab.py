@@ -148,7 +148,7 @@ def test_objective(variant):
     assert loss.item() == pytest.approx(-0.1 if variant == "grpo" else -0.35)
     assert metrics["ratio_mean"] == 1 and not metrics["pg_loss"].requires_grad
     loss.backward()
-    assert old.grad is None and lp.grad[0, 1] == 0 and h.grad[1, 0] == pytest.approx(-0.025)
+    assert old.grad is None and lp.grad[0, 1] == 0 and h.grad[1, 0].item() == pytest.approx(-0.025, abs=1e-6)
 
 
 def test_clipping_kl_and_drift():
@@ -156,14 +156,14 @@ def test_clipping_kl_and_drift():
     mask = torch.tensor([[1, 1, 0]])
     ref = torch.zeros_like(lp, requires_grad=True)
     loss, m = fr.grpo_policy_loss(lp, ref, ref, torch.tensor([[1.0, -1.0, 0.0]]), mask, kl_coef=0.1)
-    assert m["clip_frac"] == 1 and m["pg_loss"] == pytest.approx(-0.2)
-    assert m["kl"] == pytest.approx(0.25)
+    assert m["clip_frac"].item() == 1 and m["pg_loss"].item() == pytest.approx(-0.2, abs=1e-6)
+    assert m["kl"].item() == pytest.approx(0.25, abs=1e-6)
     loss.backward()
     assert ref.grad is None and lp.grad[0, 2] == 0
     drift = fr.train_infer_drift_metrics(lp, ref, mask)
-    assert drift["ratio_drift_max_abs"] == 1
-    assert drift["kl_infer_train"] == pytest.approx(0.25)
-    assert drift["train_infer_lp_max_abs"] == pytest.approx(0.693147, abs=1e-6)
+    assert drift["ratio_drift_max_abs"].item() == 1
+    assert drift["kl_infer_train"].item() == pytest.approx(0.25, abs=1e-6)
+    assert drift["train_infer_lp_max_abs"].item() == pytest.approx(0.693147, abs=1e-6)
 
 
 def test_backbone_and_validation():
